@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sun Theory — Sales Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: white; padding: 24px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    header p { font-size: 13px; color: #8892b0; margin-top: 4px; }
+    .badge { background: #00d4aa; color: #1a1a2e; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px 32px; }
+
+    /* Section headings */
+    .section-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+      color: #6b7280; margin: 28px 0 14px; padding-left: 2px;
+    }
+
+    /* Market tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+    .tab {
+      padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+      border: 2px solid transparent; transition: all 0.2s;
+      background: white; color: #6b7280;
+    }
+    .tab:hover { border-color: #00d4aa; color: #00d4aa; }
+    .tab.active { background: #1a1a2e; color: white; border-color: #1a1a2e; }
+
+    /* KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi {
+      background: white; border-radius: 12px; padding: 20px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #00d4aa;
+    }
+    .kpi .label { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .kpi .value { font-size: 28px; font-weight: 800; color: #1a1a2e; margin-top: 4px; letter-spacing: -1px; }
+    .kpi .sub { font-size: 13px; color: #6b7280; margin-top: 4px; }
+    .kpi.accent { border-left-color: #6c63ff; }
+    .kpi.accent2 { border-left-color: #f97316; }
+
+    /* Weekly attainment cards */
+    .weekly-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .weekly-card {
+      background: white; border-radius: 12px; padding: 20px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .weekly-card .mkt-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    }
+    .weekly-card .mkt-name { font-size: 15px; font-weight: 700; color: #1a1a2e; }
+    .weekly-card .att-pct {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+    }
+    .att-over { color: #16a34a; }
+    .att-near { color: #2563eb; }
+    .att-under { color: #dc2626; }
+
+    .progress-wrap { margin: 8px 0 14px; }
+    .progress-label {
+      display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; margin-bottom: 4px;
+    }
+    .progress-bar-bg {
+      height: 8px; background: #f0f2f5; border-radius: 4px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; border-radius: 4px; transition: width 0.6s ease;
+    }
+    .fill-over { background: linear-gradient(90deg, #00d4aa, #16a34a); }
+    .fill-near { background: linear-gradient(90deg, #3b82f6, #6c63ff); }
+    .fill-under { background: linear-gradient(90deg, #f97316, #ef4444); }
+
+    .rep-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 0; border-top: 1px solid #f9fafb; font-size: 13px;
+    }
+    .rep-row:first-of-type { border-top: none; }
+    .rep-name { color: #374151; font-weight: 500; }
+    .rep-val { font-weight: 700; font-size: 13px; }
+    .rep-mini-bar {
+      width: 60px; height: 5px; background: #f0f2f5; border-radius: 3px; margin: 0 8px; overflow: hidden;
+    }
+    .rep-mini-fill { height: 100%; border-radius: 3px; }
+
+    /* Monthly progress */
+    .monthly-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .monthly-card {
+      background: white; border-radius: 12px; padding: 18px 22px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .monthly-card .mc-title { font-size: 12px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+    .mc-numbers { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+    .mc-actual { font-size: 22px; font-weight: 800; color: #1a1a2e; letter-spacing: -0.5px; }
+    .mc-slash { color: #9ca3af; font-size: 15px; }
+    .mc-goal { font-size: 15px; color: #6b7280; font-weight: 500; }
+    .mc-pct { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+
+    /* Chart grid */
+    .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .chart-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px; }
+    .chart-full { margin-bottom: 20px; }
+
+    .card {
+      background: white; border-radius: 12px; padding: 20px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card h3 { font-size: 14px; font-weight: 700; color: #1a1a2e; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    canvas { max-height: 300px; }
+    .chart-tall canvas { max-height: 380px; }
+
+    /* Market comparison table */
+    .market-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .market-table th { text-align: left; padding: 10px 12px; color: #6b7280; font-weight: 600; font-size: 12px; text-transform: uppercase; border-bottom: 2px solid #f0f2f5; }
+    .market-table td { padding: 12px; border-bottom: 1px solid #f9fafb; }
+    .market-table tr:last-child td { border-bottom: none; }
+    .market-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+    .m-CO { background: #dbeafe; color: #1d4ed8; }
+    .m-MO { background: #dcfce7; color: #15803d; }
+    .m-AZ { background: #fef3c7; color: #b45309; }
+
+    .hidden { display: none; }
+
+    /* ── Loading overlay ── */
+    #ll-loading {
+      position: fixed; inset: 0; background: rgba(26,26,46,0.72); z-index: 900;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: white; gap: 16px;
+    }
+    #ll-loading .spinner {
+      width: 44px; height: 44px; border: 4px solid rgba(255,255,255,.2);
+      border-top-color: #00d4aa; border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #ll-loading .load-msg { font-size: 14px; color: rgba(255,255,255,.8); }
+
+    /* ── Settings modal ── */
+    #ll-settings-overlay {
+      position: fixed; inset: 0; background: rgba(26,26,46,.5);
+      z-index: 1000; display: flex; align-items: center; justify-content: center;
+    }
+    #ll-settings-box {
+      background: white; border-radius: 16px; padding: 32px; width: 420px;
+      box-shadow: 0 24px 48px rgba(0,0,0,.2);
+    }
+    #ll-settings-box h2 { font-size: 18px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+    #ll-settings-box p { font-size: 13px; color: #6b7280; margin-bottom: 20px; }
+    #ll-settings-box label { font-size: 12px; font-weight: 600; color: #374151; display: block; margin-bottom: 6px; }
+    #ll-token-input {
+      width: 100%; padding: 10px 14px; border: 2px solid #e5e7eb; border-radius: 8px;
+      font-size: 13px; font-family: monospace; outline: none;
+      transition: border-color .2s;
+    }
+    #ll-token-input:focus { border-color: #00d4aa; }
+    .settings-btns { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-primary {
+      flex: 1; padding: 10px; border-radius: 8px; border: none; cursor: pointer;
+      background: #1a1a2e; color: white; font-weight: 600; font-size: 14px;
+      transition: background .2s;
+    }
+    .btn-primary:hover { background: #00d4aa; color: #1a1a2e; }
+    .btn-ghost {
+      padding: 10px 16px; border-radius: 8px; border: 2px solid #e5e7eb;
+      background: white; color: #6b7280; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: #9ca3af; }
+
+    /* ── Error/status banner ── */
+    #ll-status-bar {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #1a1a2e; color: white; padding: 10px 20px; border-radius: 10px;
+      font-size: 13px; z-index: 800; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+      display: flex; align-items: center; gap: 12px;
+    }
+    #ll-status-bar.is-error { background: #dc2626; }
+    #ll-status-bar .dismiss { cursor: pointer; opacity: .7; font-size: 16px; line-height: 1; }
+    #ll-status-bar .dismiss:hover { opacity: 1; }
+
+    /* ── Settings trigger button ── */
+    .settings-btn {
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+      color: white; padding: 6px 14px; border-radius: 8px; cursor: pointer;
+      font-size: 13px; font-weight: 600; margin-left: 12px;
+      transition: background .2s;
+    }
+    .settings-btn:hover { background: rgba(0,212,170,.2); }
+
+    /* Rep scorecard table */
+    .rep-att-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 10px;
+      font-size: 11px; font-weight: 700;
+    }
+    .pill-over { background: #dcfce7; color: #15803d; }
+    .pill-near { background: #dbeafe; color: #1d4ed8; }
+    .pill-under { background: #fee2e2; color: #dc2626; }
+    .pill-low  { background: #fef3c7; color: #92400e; }
+    .rep-name-badge {
+      font-weight: 600; font-size: 13px; color: #1a1a2e;
+    }
+    .market-table td { vertical-align: middle; }
+    .sparkline-cell { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>☀️ Sun Theory — Sales Dashboard</h1>
+    <p>Orders Report · All Markets · Data as of March 14, 2026</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span class="badge" id="data-freshness-badge">Live Data</span>
+    <button class="settings-btn" onclick="showSettings()">⚙ API Settings</button>
+  </div>
+</header>
+
+<!-- Loading overlay -->
+<div id="ll-loading" style="display:none">
+  <div class="spinner"></div>
+  <div class="load-msg" id="ll-load-msg">Connecting to LeafLink…</div>
+</div>
+
+<!-- Settings modal -->
+<div id="ll-settings-overlay" style="display:none">
+  <div id="ll-settings-box">
+    <h2>Data Refresh</h2>
+    <p>This dashboard is updated by running <strong>refresh_dashboard.py</strong> in the <em>LL Reports</em> folder. The script fetches live shipped orders from LeafLink and bakes them directly into this file.</p>
+    <p style="margin-top:8px;font-size:13px;color:#374151">To run it, open Terminal and type:</p>
+    <div style="background:#f3f4f6;border-radius:8px;padding:10px 14px;font-family:monospace;font-size:13px;margin:10px 0;color:#1a1a2e">python3 "LL Reports/refresh_dashboard.py"</div>
+    <p style="font-size:12px;color:#9ca3af">Your API token goes in the <strong>.env</strong> file in the same folder.</p>
+    <div class="settings-btns" style="margin-top:20px">
+      <button class="btn-primary" onclick="hideSettings()">Got it</button>
+    </div>
+  </div>
+</div>
+
+<!-- Status/error bar -->
+<div id="ll-status-bar" style="display:none">
+  <span id="ll-status-msg"></span>
+  <span class="dismiss" onclick="document.getElementById('ll-status-bar').style.display='none'">✕</span>
+</div>
+
+<div class="container">
+
+  <!-- Market Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="setMarket('ALL', this)">All Markets</div>
+    <div class="tab" onclick="setMarket('CO', this)">🏔 Colorado</div>
+    <div class="tab" onclick="setMarket('MO', this)">🌾 Missouri</div>
+    <div class="tab" onclick="setMarket('AZ', this)">🌵 Arizona</div>
+  </div>
+
+  <!-- ─── SECTION: WEEKLY KPI ─── -->
+  <div class="section-title" id="weekly-title">📅 Weekly Performance</div>
+  <div class="weekly-grid" id="weekly-section">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- ─── SECTION: MONTHLY PROGRESS ─── -->
+  <div class="section-title">📆 March Monthly Progress</div>
+  <div class="monthly-grid" id="monthly-section">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- ─── SECTION: LL ORDER TOTALS ─── -->
+  <div class="section-title">📦 LeafLink Shipped Sales</div>
+  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px;">
+    <div class="kpi">
+      <div class="label">Week to Date</div>
+      <div class="value" id="kpi-wtd">—</div>
+      <div class="sub" id="kpi-wtd-detail"></div>
+      <div class="sub" id="kpi-wtd-sub"></div>
+      <div class="sub" id="kpi-wtd-needed" style="margin-top:4px;font-weight:600"></div>
+    </div>
+    <div class="kpi accent">
+      <div class="label">Month to Date</div>
+      <div class="value" id="kpi-mtd">—</div>
+      <div class="sub" id="kpi-mtd-detail"></div>
+      <div class="sub" id="kpi-mtd-sub"></div>
+      <div class="sub" id="kpi-mtd-needed" style="margin-top:4px;font-weight:600"></div>
+    </div>
+    <div class="kpi accent2">
+      <div class="label">Quarter to Date</div>
+      <div class="value" id="kpi-qtd">—</div>
+      <div class="sub" id="kpi-qtd-detail"></div>
+      <div class="sub" id="kpi-qtd-sub"></div>
+      <div class="sub" id="kpi-qtd-needed" style="margin-top:4px;font-weight:600"></div>
+    </div>
+    <div class="kpi" style="border-left-color:#1a1a2e;">
+      <div class="label">Year to Date</div>
+      <div class="value" id="kpi-ytd">—</div>
+      <div class="sub" id="kpi-ytd-detail"></div>
+      <div class="sub" id="kpi-ytd-sub"></div>
+      <div class="sub" id="kpi-ytd-needed" style="margin-top:4px;font-weight:600"></div>
+    </div>
+  </div>
+
+  <!-- ─── SECTION: REP PERFORMANCE ─── -->
+  <div class="section-title">👤 Rep Performance — Week-over-Week · QTD · YTD · Annualized</div>
+  <div id="rep-section">
+    <!-- ─── SECTION: ORDER PIPELINE ─── -->
+    <div class="card chart-full" style="margin-bottom:20px; overflow-x:auto">
+      <h3 id="pipeline-title">Order Pipeline</h3>
+      <div id="pipeline-content"></div>
+    </div>
+
+    <div class="card chart-full" style="margin-bottom:20px; overflow-x:auto">
+      <h3>Rep Scorecard</h3>
+      <table class="market-table" id="rep-scorecard-table" style="min-width:1800px">
+        <thead>
+          <tr style="border-bottom:2px solid #e5e7eb">
+            <th rowspan="2" style="vertical-align:bottom;padding-bottom:8px">Rep</th>
+            <th colspan="6" style="text-align:center;font-size:11px;color:#6b7280;letter-spacing:.5px;border-bottom:1px solid #e5e7eb;padding:4px 0">THIS WEEK</th>
+            <th colspan="6" style="text-align:center;font-size:11px;color:#6b7280;letter-spacing:.5px;border-bottom:1px solid #e5e7eb;padding:4px 0">MONTH TO DATE</th>
+            <th colspan="6" style="text-align:center;font-size:11px;color:#6b7280;letter-spacing:.5px;border-bottom:1px solid #e5e7eb;padding:4px 0">QUARTER TO DATE</th>
+            <th colspan="6" style="text-align:center;font-size:11px;color:#6b7280;letter-spacing:.5px;border-bottom:1px solid #e5e7eb;padding:4px 0">YEAR TO DATE</th>
+            <th rowspan="2" style="text-align:right;vertical-align:bottom;padding-bottom:8px">Projected</th>
+          </tr>
+          <tr>
+            <th style="text-align:right;font-size:11px">Rev</th>
+            <th style="text-align:right;font-size:11px">Goal</th>
+            <th style="text-align:right;font-size:11px">Att%</th>
+            <th style="text-align:right;font-size:11px">Orders</th>
+            <th style="text-align:right;font-size:11px">AOV</th>
+            <th style="text-align:right;font-size:11px">Needed</th>
+            <th style="text-align:right;font-size:11px">Rev</th>
+            <th style="text-align:right;font-size:11px">Goal</th>
+            <th style="text-align:right;font-size:11px">Att%</th>
+            <th style="text-align:right;font-size:11px">Orders</th>
+            <th style="text-align:right;font-size:11px">AOV</th>
+            <th style="text-align:right;font-size:11px">Needed</th>
+            <th style="text-align:right;font-size:11px">Rev</th>
+            <th style="text-align:right;font-size:11px">Goal</th>
+            <th style="text-align:right;font-size:11px">Att%</th>
+            <th style="text-align:right;font-size:11px">Orders</th>
+            <th style="text-align:right;font-size:11px">AOV</th>
+            <th style="text-align:right;font-size:11px">Needed</th>
+            <th style="text-align:right;font-size:11px">Rev</th>
+            <th style="text-align:right;font-size:11px">Goal</th>
+            <th style="text-align:right;font-size:11px">Att%</th>
+            <th style="text-align:right;font-size:11px">Orders</th>
+            <th style="text-align:right;font-size:11px">AOV</th>
+            <th style="text-align:right;font-size:11px">Needed</th>
+          </tr>
+        </thead>
+        <tbody id="rep-scorecard-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── SECTION: WEEK-OVER-WEEK TREND ─── -->
+  <div class="section-title">📈 Week-over-Week Revenue Trend (Last 12 Weeks)</div>
+  <div class="card chart-full">
+    <h3>Weekly Revenue by Market</h3>
+    <canvas id="wowChart" style="max-height:340px;"></canvas>
+  </div>
+
+  <!-- Row: Revenue by Market + Monthly Trend -->
+  <div class="chart-grid-2">
+    <div class="card" id="market-bar-card">
+      <h3 id="market-bar-title">Revenue by Market</h3>
+      <canvas id="marketBarChart"></canvas>
+    </div>
+    <div class="card">
+      <h3 id="trend-title">Revenue Trend (Monthly)</h3>
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+
+  <!-- Top 25 Customers (hidden for now) -->
+
+  <!-- ─── SECTION: 2026 ANNUAL BUDGET ─── -->
+  <div class="section-title">🎯 2026 Annual Budget by Market</div>
+  <div class="kpi-grid" id="annual-budget-section">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- Market Summary (hidden for now) -->
+
+</div>
+
+<script>
+// ─── LeafLink order totals (all-time from CSV exports) ───
+const DATA = {"CO":{"total_revenue":58928663.43,"total_orders":27584,"total_units":5063349,"statuses":{"Submitted":{"count":21,"revenue":23370.95,"with_ship":{"count":0,"revenue":0},"no_ship":{"count":21,"revenue":23370.95},"by_rep":{"Spencer":{"count":9,"revenue":7394,"with_ship":0,"ws_revenue":0},"Emilie":{"count":8,"revenue":12266.91,"with_ship":0,"ws_revenue":0},"Dakota":{"count":4,"revenue":3710.04,"with_ship":0,"ws_revenue":0}}},"Accepted":{"count":12,"revenue":30831.25,"with_ship":{"count":0,"revenue":0,"next_dates":["2026-03-16"]},"no_ship":{"count":12,"revenue":30831.25},"by_rep":{"Emilie":{"count":7,"revenue":20190.99,"with_ship":0,"ws_revenue":0},"Spencer":{"count":4,"revenue":9240.18,"with_ship":0,"ws_revenue":0},"Dakota":{"count":1,"revenue":1400.08,"with_ship":0,"ws_revenue":0}}},"Fulfilled":{"count":1,"revenue":1800.05,"with_ship":{"count":1,"revenue":1800.05,"next_dates":["2026-03-16","2026-03-16","2026-03-17","2026-03-17"]},"no_ship":{"count":0,"revenue":0.0},"by_rep":{"Spencer":{"count":1,"revenue":1800.05,"with_ship":1,"ws_revenue":1800.05}}},"Shipped":{"count":12360,"revenue":25428030.11},"Complete":{"count":15195,"revenue":33452746.15}},"top_customers":[{"name":"LivWell Distribution Center","revenue":4118862.17},{"name":"Green Dragon Distributions","revenue":3232418.64},{"name":"Native Roots Off Premise Storage Facility - REC","revenue":2492888.72},{"name":"Star Buds - Arapahoe","revenue":1213281.52},{"name":"LOVA REC Distributions","revenue":1014101.02},{"name":"Silver Stem - Littleton","revenue":904363.82},{"name":"Yuma Way Distributions","revenue":888241.6},{"name":"Billo - Steamboat","revenue":766005.2},{"name":"Schwazze Off-Premise Storage Facility","revenue":695985.03},{"name":"High Country Healing - Silverthorne","revenue":610965.26}],"top_reps":[{"name":"Mike Sturdevant","revenue":17307445.77},{"name":"Spencer Beymer","revenue":11655676.4},{"name":"Blake Benfield","revenue":9244837.25},{"name":"Emily Gentile","revenue":3647300.21},{"name":"Mike Clark","revenue":3406059.81},{"name":"Jonathan McNally","revenue":3008684.1},{"name":"Emilie Epelman","revenue":2265113.62},{"name":"Alex Magowitz","revenue":2168267.13},{"name":"Dan Calabro","revenue":1701371.47},{"name":"Dakota Meshell","revenue":1194185.14}],"monthly":{"2024-10":1111703.36,"2024-11":935042.01,"2024-12":1256072.25,"2025-01":1262415.84,"2025-02":1086355.13,"2025-03":1051556.22,"2025-04":1274295.15,"2025-05":1033330.58,"2025-06":1200461.06,"2025-07":1475924.23,"2025-08":1094840.38,"2025-09":989208.4,"2025-10":1142702.66,"2025-11":1063873.02,"2025-12":1251188.3,"2026-01":1465039.94,"2026-02":1065985.22,"2026-03":607039.8}},"MO":{"total_revenue":72233.6,"total_orders":35,"total_units":5946,"statuses":{"Submitted":{"count":7,"revenue":9940,"with_ship":{"count":0,"revenue":0},"no_ship":{"count":7,"revenue":9940},"by_rep":{"Sam":{"count":6,"revenue":9380,"with_ship":0,"ws_revenue":0},"Jack":{"count":1,"revenue":560,"with_ship":0,"ws_revenue":0}}},"Accepted":{"count":2,"revenue":5126.2,"with_ship":{"count":1,"revenue":4140.11,"next_dates":["2026-03-16"]},"no_ship":{"count":1,"revenue":986.09},"by_rep":{"Sam":{"count":2,"revenue":5126.2,"with_ship":1,"ws_revenue":4140.11}}},"Fulfilled":{"count":6,"revenue":17280.9,"with_ship":{"count":0,"revenue":0},"no_ship":{"count":6,"revenue":17280.9},"by_rep":{"Sam":{"count":6,"revenue":17280.9,"with_ship":0,"ws_revenue":0}}},"Shipped":{"count":34,"revenue":68093.49}},"top_customers":[{"name":"Nature Med - O'Fallon","revenue":5440.1},{"name":"Verts - Church","revenue":4140.11},{"name":"Nature Med - STL","revenue":4114.1},{"name":"Nature Med - Gladstone","revenue":4114.1},{"name":"ReLeaf Resources, LLC","revenue":4064.1},{"name":"Nature Med - KC","revenue":3842.1},{"name":"Sunrise - Kansas City","revenue":3816.14},{"name":"Nature Med - Independence","revenue":3570.1},{"name":"Green Releaf - Lee's Summit","revenue":2992.04},{"name":"Current Cannabis","revenue":2304.0}],"top_reps":[{"name":"Sam Hefner","revenue":67969.52},{"name":"Chandler Eason","revenue":2304.0},{"name":"Brian King","revenue":1476.09},{"name":"Jack Woltering","revenue":483.99}],"monthly":{"2026-03":72233.6}},"AZ":{"total_revenue":67977.04,"total_orders":7,"total_units":10594,"statuses":{"Submitted":{"count":0,"revenue":0,"with_ship":{"count":0,"revenue":0},"no_ship":{"count":0,"revenue":0},"by_rep":{}},"Accepted":{"count":16,"revenue":29530.09,"with_ship":{"count":0,"revenue":0},"no_ship":{"count":16,"revenue":29530.09},"by_rep":{"Darrin":{"count":16,"revenue":29530.09,"with_ship":0,"ws_revenue":0}}},"Fulfilled":{"count":5,"revenue":17680.53,"with_ship":{"count":3,"revenue":16785.84,"next_dates":["2026-03-16","2026-03-17","2026-03-17"]},"no_ship":{"count":2,"revenue":894.69},"by_rep":{"Darrin":{"count":5,"revenue":17680.53,"with_ship":3,"ws_revenue":16785.84}}},"Shipped":{"count":4,"revenue":51191.2}},"top_customers":[{"name":"Curaleaf Central Ave (HUB)","revenue":47172.0},{"name":"Story - HUB","revenue":15406.0},{"name":"Earth's Healing - FAIRVIEW HUB","revenue":1651.2},{"name":"Medmar Tanque Verde (Desert Bloom Re-Leaf)","revenue":1491.2},{"name":"THE GOOD DISPENSARY","revenue":1379.84},{"name":"Deeply Rooted","revenue":876.8}],"top_reps":[{"name":"Darrin Faler","revenue":67977.04}],"monthly":{"2026-03":67977.04}}};
+
+// ─── KPI Leaderboard data (refreshed 2026-03-15 · 1403 orders) ───
+let KPI_CURRENT = {"date":"2026-03-13","CO":{"revenue":296650.81,"goal":297173.31,"attainment":0.9982,"monthly_revenue":605238.17,"monthly_goal":1188693.24,"monthly_attainment":0.5092,"needed_week":522.5,"needed_month":583455.07,"orders":126,"aov":2354.37,"reps":{"Spencer":{"revenue":138604.83,"goal":128307.75,"attainment":1.0803,"monthly_revenue":293940.34,"monthly_goal":384923.25,"monthly_attainment":0.7636,"orders":null},"Dakota":{"revenue":47793.36,"goal":67807,"attainment":0.7048,"monthly_revenue":116078.38,"monthly_goal":203421,"monthly_attainment":0.5706,"orders":null},"Emilie":{"revenue":110252.62,"goal":101057,"attainment":1.091,"monthly_revenue":191419.45,"monthly_goal":303171,"monthly_attainment":0.6314,"orders":null}}},"MO":{"revenue":68093.49,"goal":95090.55,"attainment":0.7161,"monthly_revenue":132256.61,"monthly_goal":380362.2,"monthly_attainment":0.3477,"needed_week":26997.06,"needed_month":248105.59,"orders":34,"aov":2002.75,"reps":{"Sam":{"revenue":63829.41,"goal":49118.68,"attainment":1.2995,"monthly_revenue":117198.95,"monthly_goal":147356.04,"monthly_attainment":0.7953,"orders":null},"Jack":{"revenue":483.99,"goal":0,"attainment":0,"monthly_revenue":5906.09,"monthly_goal":0,"monthly_attainment":0,"orders":null},"Chandler":{"revenue":2304.0,"goal":0,"attainment":0,"monthly_revenue":2304.0,"monthly_goal":0,"monthly_attainment":0,"orders":null},"Brian":{"revenue":1476.09,"goal":0,"attainment":0,"monthly_revenue":6847.57,"monthly_goal":0,"monthly_attainment":0,"orders":null}}},"AZ":{"revenue":51191.2,"goal":20122.39,"attainment":2.544,"monthly_revenue":61708.0,"monthly_goal":80489.55,"monthly_attainment":0.7667,"needed_week":-31068.81,"needed_month":18781.55,"orders":4,"aov":12797.8,"reps":{"Darrin":{"revenue":51191.2,"goal":20122.39,"attainment":2.544,"monthly_revenue":61708.0,"monthly_goal":60367.17,"monthly_attainment":1.0222,"orders":null}}}}; 
+
+// Weekly actuals + per-month budget goals (initial fallback; overwritten by LL API fetch)
+let KPI_WEEKS = [{"date":"2026-01-02","CO":{"revenue":0,"weekly_goal":356762.94,"orders":0},"MO":{"revenue":69048.35,"weekly_goal":114158.25,"orders":40},"AZ":{"revenue":0,"weekly_goal":24157.36,"orders":0}},{"date":"2026-01-09","CO":{"revenue":404981.22,"weekly_goal":356762.94,"orders":180},"MO":{"revenue":48113.61,"weekly_goal":114158.25,"orders":24},"AZ":{"revenue":42240.0,"weekly_goal":24157.36,"orders":3}},{"date":"2026-01-16","CO":{"revenue":456259.03,"weekly_goal":356762.94,"orders":195},"MO":{"revenue":39624.61,"weekly_goal":114158.25,"orders":19},"AZ":{"revenue":15155.44,"weekly_goal":24157.36,"orders":6}},{"date":"2026-01-23","CO":{"revenue":296674.25,"weekly_goal":356762.94,"orders":149},"MO":{"revenue":57012.10,"weekly_goal":114158.25,"orders":47},"AZ":{"revenue":0,"weekly_goal":24157.36,"orders":0}},{"date":"2026-01-30","CO":{"revenue":306678.86,"weekly_goal":356762.94,"orders":138},"MO":{"revenue":46904.49,"weekly_goal":114158.25,"orders":18},"AZ":{"revenue":16846.53,"weekly_goal":24157.36,"orders":10}},{"date":"2026-02-06","CO":{"revenue":212376.57,"weekly_goal":307007.6,"orders":114},"MO":{"revenue":28115.66,"weekly_goal":98237.36,"orders":27},"AZ":{"revenue":12064.94,"weekly_goal":20788.29,"orders":7}},{"date":"2026-02-13","CO":{"revenue":281328.61,"weekly_goal":307007.6,"orders":157},"MO":{"revenue":15096.72,"weekly_goal":98237.36,"orders":12},"AZ":{"revenue":35901.8,"weekly_goal":20788.29,"orders":5}},{"date":"2026-02-20","CO":{"revenue":207870.18,"weekly_goal":307007.6,"orders":112},"MO":{"revenue":49622.45,"weekly_goal":98237.36,"orders":24},"AZ":{"revenue":518.4,"weekly_goal":20788.29,"orders":1}},{"date":"2026-02-27","CO":{"revenue":364310.33,"weekly_goal":307007.6,"orders":134},"MO":{"revenue":50032.83,"weekly_goal":98237.36,"orders":33},"AZ":{"revenue":22464.0,"weekly_goal":20788.29,"orders":6}},{"date":"2026-03-06","CO":{"revenue":308587.36,"weekly_goal":297173.31,"orders":139},"MO":{"revenue":64163.12,"weekly_goal":95090.55,"orders":21},"AZ":{"revenue":10516.8,"weekly_goal":20122.39,"orders":12}},{"date":"2026-03-13","CO":{"revenue":296650.81,"weekly_goal":297173.31,"orders":126},"MO":{"revenue":68093.49,"weekly_goal":95090.55,"orders":34},"AZ":{"revenue":51191.2,"weekly_goal":20122.39,"orders":4}}]; 
+
+// Full-year 2026 budget by month (from Budget 2026.xlsx)
+const BUDGET_2026 = {"CO":{"Jan":{"monthly":1427051.78,"weekly":356762.94,"weeks":5},"Feb":{"monthly":1228030.39,"weekly":307007.6,"weeks":4},"Mar":{"monthly":1188693.24,"weekly":297173.31,"weeks":4},"Apr":{"monthly":1440480.31,"weekly":360120.08,"weeks":5},"May":{"monthly":1168090.73,"weekly":292022.68,"weeks":4},"Jun":{"monthly":1357017.26,"weekly":339254.32,"weeks":4},"Jul":{"monthly":1668404.52,"weekly":417101.13,"weeks":5},"Aug":{"monthly":1237622.23,"weekly":309405.56,"weeks":4},"Sep":{"monthly":1118214.43,"weekly":279553.61,"weeks":4},"Oct":{"monthly":1291726.4,"weekly":322931.6,"weeks":5},"Nov":{"monthly":1203181.52,"weekly":300795.38,"weeks":4},"Dec":{"monthly":1414487.19,"weekly":353621.8,"weeks":4}},"MO":{"Jan":{"monthly":456633.0,"weekly":114158.25,"weeks":5},"Feb":{"monthly":392949.44,"weekly":98237.36,"weeks":4},"Mar":{"monthly":380362.2,"weekly":95090.55,"weeks":4},"Apr":{"monthly":460929.91,"weekly":115232.48,"weeks":5},"May":{"monthly":373769.74,"weekly":93442.44,"weeks":4},"Jun":{"monthly":434223.11,"weekly":108555.78,"weeks":4},"Jul":{"monthly":533861.89,"weekly":133465.47,"weeks":5},"Aug":{"monthly":396018.67,"weekly":99004.67,"weeks":4},"Sep":{"monthly":357810.15,"weekly":89452.54,"weeks":4},"Oct":{"monthly":413331.11,"weekly":103332.78,"weeks":5},"Nov":{"monthly":384998.22,"weekly":96249.55,"weeks":4},"Dec":{"monthly":452612.54,"weekly":113153.13,"weeks":4}},"AZ":{"Jan":{"monthly":96629.43,"weekly":24157.36,"weeks":5},"Feb":{"monthly":83153.17,"weekly":20788.29,"weeks":4},"Mar":{"monthly":80489.55,"weekly":20122.39,"weeks":4},"Apr":{"monthly":97538.72,"weekly":24384.68,"weeks":5},"May":{"monthly":79094.5,"weekly":19773.63,"weeks":4},"Jun":{"monthly":91887.21,"weekly":22971.8,"weeks":4},"Jul":{"monthly":112972.07,"weekly":28243.02,"weeks":5},"Aug":{"monthly":83802.66,"weekly":20950.67,"weeks":4},"Sep":{"monthly":75717.24,"weekly":18929.31,"weeks":4},"Oct":{"monthly":87466.2,"weekly":21866.55,"weeks":5},"Nov":{"monthly":81470.59,"weekly":20367.65,"weeks":4},"Dec":{"monthly":95778.65,"weekly":23944.66,"weeks":4}}};
+
+const COLORS = {
+  CO: '#3b82f6', MO: '#22c55e', AZ: '#f97316',
+  status: ['#6c63ff','#00d4aa','#f97316','#f43f5e','#3b82f6'],
+  customers: '#6c63ff', reps: '#00d4aa'
+};
+
+const MARKET_LABELS = { CO: '🏔 Colorado', MO: '🌾 Missouri', AZ: '🌵 Arizona' };
+
+let currentMarket = 'ALL';
+let charts = {};
+
+function fmt(n) {
+  if (!n && n !== 0) return '—';
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(0);
+}
+function fmtFull(n) { return '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtNum(n) { return n.toLocaleString(); }
+function pct(v) { return v ? Math.round(v * 100) + '%' : '—'; }
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function setMarket(m, el) {
+  currentMarket = m;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+
+function getMarkets() {
+  return currentMarket === 'ALL' ? ['CO','MO','AZ'] : [currentMarket];
+}
+
+function attClass(v) {
+  if (!v) return 'att-under';
+  if (v >= 1.0) return 'att-over';
+  if (v >= 0.8) return 'att-near';
+  return 'att-under';
+}
+function fillClass(v) {
+  if (!v) return 'fill-under';
+  if (v >= 1.0) return 'fill-over';
+  if (v >= 0.8) return 'fill-near';
+  return 'fill-under';
+}
+function repFill(v) {
+  if (!v) return '#e5e7eb';
+  if (v >= 1.0) return '#00d4aa';
+  if (v >= 0.8) return '#3b82f6';
+  return '#f97316';
+}
+
+// ─── WEEKLY KPI CARDS ───
+function renderWeeklyCards() {
+  const container = document.getElementById('weekly-section');
+  const markets = getMarkets();
+
+  // Set dynamic week-ending title from latest KPI_WEEKS date
+  if (KPI_WEEKS.length) {
+    const ld = KPI_WEEKS[KPI_WEEKS.length - 1].date;
+    const [,mo,dy] = ld.split('-');
+    document.getElementById('weekly-title').textContent = `📅 Weekly Performance — WE ${parseInt(mo)}/${parseInt(dy)} vs Goal`;
+  }
+
+  container.innerHTML = markets.map(m => {
+    const d = KPI_CURRENT[m];
+    const att = d.attainment || 0;
+    const barW = Math.min(att * 100, 110);
+    const reps = d.reps || {};
+
+    const repRows = Object.entries(reps).map(([name, r]) => {
+      const ra = r.attainment || 0;
+      const hasGoal = r.goal > 0;
+      const rw = hasGoal ? Math.min(ra * 100, 110) : 0;
+      const barColor = hasGoal ? repFill(ra) : '#e5e7eb';
+      const valColor = hasGoal ? repFill(ra) : '#374151';
+      return `
+        <div class="rep-row">
+          <span class="rep-name">${name}</span>
+          <div class="rep-mini-bar"><div class="rep-mini-fill" style="width:${rw}%;background:${barColor}"></div></div>
+          <span class="rep-val" style="color:${valColor}">${fmt(r.revenue || 0)}</span>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="weekly-card">
+        <div class="mkt-header">
+          <span class="mkt-name">${MARKET_LABELS[m]}</span>
+          <span class="att-pct ${attClass(att)}">${pct(att)}</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>${fmt(d.revenue || 0)}</span>
+            <span>Goal: ${fmt(d.goal || 0)}</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill ${fillClass(att)}" style="width:${barW}%"></div>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          ${repRows}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── MONTHLY PROGRESS ───
+function renderMonthlyCards() {
+  const container = document.getElementById('monthly-section');
+  const markets = getMarkets();
+
+  container.innerHTML = markets.map(m => {
+    const d = KPI_CURRENT[m];
+    const att = d.monthly_attainment || 0;
+    const barW = Math.min(att * 100, 110);
+    const needed = d.needed_month || 0;
+
+    return `
+      <div class="monthly-card">
+        <div class="mc-title">${MARKET_LABELS[m]} — ${KPI_CURRENT.date ? new Date(KPI_CURRENT.date + 'T12:00:00Z').toLocaleString('en-US',{month:'long',timeZone:'UTC'}) : 'This Month'}</div>
+        <div class="mc-numbers">
+          <span class="mc-actual">${fmt(d.monthly_revenue || 0)}</span>
+          <span class="mc-slash">/</span>
+          <span class="mc-goal">${fmt(d.monthly_goal || 0)}</span>
+        </div>
+        <div class="mc-pct ${attClass(att)}">${pct(att)} of monthly goal</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill ${fillClass(att)}" style="width:${barW}%"></div>
+        </div>
+        <div style="font-size:12px;color:#6b7280;margin-top:8px">
+          ${needed > 0 ? `Still needed: <strong>${fmt(needed)}</strong>` : `<span style="color:#16a34a">Goal exceeded by ${fmt(Math.abs(needed))}</span>`}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Rep analytics data (refreshed 2026-03-15 · 1403 orders) ───
+let REP_WEEKS = ["2026-01-02","2026-01-09","2026-01-16","2026-01-23","2026-01-30","2026-02-06","2026-02-13","2026-02-20","2026-02-27","2026-03-06","2026-03-13"]; 
+let REP_DATA = {"CO":{"Spencer":{"weekly_revenue":[0,201635.92,158276.2,135159.14,176227.45,114044.31,136626.37,83420.28,202992.71,155335.51,138604.83],"weekly_goal":[175000,137500,137500,137500,137500,132500,132500,132500,132500,128307.75,128307.75],"ytd_revenue":1502322.72,"ytd_goal":1511615.5,"ytd_attainment":0.9939,"annualized":7812078.14,"avg_weekly_goal":137419.59,"annual_goal_est":7106334.04,"weekly_orders":[0,0,3,45,53,44,67,46,47,61,49],"ytd_orders":415},"Dakota":{"weekly_revenue":[0,79749.06,74222.35,52544.96,54626.58,33251.74,65051.45,39048.67,68316.5,68285.02,47793.36],"weekly_goal":[68879,75000,75000,75000,75000,70000,70000,70000,70000,67807,67807],"ytd_revenue":582889.69,"ytd_goal":784493,"ytd_attainment":0.743,"annualized":3031026.39,"avg_weekly_goal":71317.55,"annual_goal_est":3693300,"weekly_orders":[0,0,2,29,31,32,40,26,39,36,33],"ytd_orders":268},"Emilie":{"weekly_revenue":[0,123596.24,223760.48,108970.15,75824.83,64030.4,79650.79,85401.23,93001.12,81166.83,110252.62],"weekly_goal":[161000,112500,112500,112500,112500,104507,104507,104507,104507,101057,101057],"ytd_revenue":1045654.69,"ytd_goal":1231142,"ytd_attainment":0.8493,"annualized":5437404.39,"avg_weekly_goal":111922.0,"annual_goal_est":5772862.16,"weekly_orders":[0,0,3,62,61,42,55,57,55,45,49],"ytd_orders":429}},"MO":{"Sam":{"weekly_revenue":[58044.3,23647.84,28124.34,34596.88,27405.26,25956.44,3960.0,48421.38,60294.52,53369.54,63829.41],"weekly_goal":[87500,50000,50000,57079.13,57079.13,57079.13,49118.68,49118.68,49118.68,49118.68,49118.68],"ytd_revenue":427649.91,"ytd_goal":604330.79,"ytd_attainment":0.7076,"annualized":2021617.76,"avg_weekly_goal":54939.16,"annual_goal_est":2831614.24,"weekly_orders":[0,0,0,27,10,24,6,22,43,20,31],"ytd_orders":183},"Jack":{"weekly_revenue":[0,0,0,0,0,0,0,0,0,5422.1,483.99],"weekly_goal":[0,0,0,0,0,0,0,0,0,0,0],"ytd_revenue":5906.09,"ytd_goal":0,"ytd_attainment":0,"annualized":153558.34,"avg_weekly_goal":0,"annual_goal_est":0,"weekly_orders":[0,0,0,0,0,0,0,0,0,1,1],"ytd_orders":2},"Chandler":{"weekly_revenue":[0,0,0,0,0,0,0,0,3427.37,0,2304.0],"weekly_goal":[0,0,0,0,0,0,0,0,0,0,0],"ytd_revenue":5731.37,"ytd_goal":0,"ytd_attainment":0,"annualized":148914.62,"avg_weekly_goal":0,"annual_goal_est":0,"weekly_orders":[0,0,0,0,0,0,0,0,1,0,1],"ytd_orders":2},"Brian":{"weekly_revenue":[0,0,0,0,0,0,0,0,0,5371.48,1476.09],"weekly_goal":[0,0,0,0,0,0,0,0,0,0,0],"ytd_revenue":6847.57,"ytd_goal":0,"ytd_attainment":0,"annualized":178036.82,"avg_weekly_goal":0,"annual_goal_est":0,"weekly_orders":[0,0,0,0,0,0,0,0,0,1,1],"ytd_orders":2}},"AZ":{"Darrin":{"weekly_revenue":[0,42240.0,15155.44,0,16846.53,12064.94,35901.8,518.4,22464.0,10516.8,51191.2],"weekly_goal":[24157.36,24157.36,24157.36,24157.36,24157.36,20788.29,20788.29,20788.29,20788.29,20122.39,20122.39],"ytd_revenue":206899.11,"ytd_goal":244184.74,"ytd_attainment":0.8473,"annualized":1195417.08,"avg_weekly_goal":22198.61,"annual_goal_est":1065999.99,"weekly_orders":[0,1,1,2,19,7,5,3,6,13,4],"ytd_orders":61}}}; 
+
+let CUST_DATA = {"CO":[],"MO":[],"AZ":[{"name":"Curaleaf Central Ave (HUB)","wtd":0,"mtd":0,"qtd":79452,"ytd":114340.3,"orders":5},{"name":"Story - HUB","wtd":2662.4,"mtd":2662.4,"qtd":41711.6,"ytd":68380.4,"orders":15},{"name":"Soothing Ponderosa DBA Ponderosa Dispensary - Mesa","wtd":768,"mtd":768,"qtd":17082,"ytd":30648,"orders":6},{"name":"Tempe University (Kannaboost Distribution)","wtd":0,"mtd":0,"qtd":22464,"ytd":22464,"orders":2},{"name":"Story Havasu - Curious Cultivators 1, LLC","wtd":0,"mtd":0,"qtd":0,"ytd":10635.2,"orders":2},{"name":"The Superior Dispensary","wtd":0,"mtd":0,"qtd":5824.13,"ytd":9846.65,"orders":7},{"name":"Story North Chandler - Total Health & Wellness, Inc.","wtd":4685.74,"mtd":4685.74,"qtd":5852.91,"ytd":9279.62,"orders":21},{"name":"The Flower Shop PHX HUB","wtd":4915.2,"mtd":4915.2,"qtd":8602.8,"ytd":8602.8,"orders":4},{"name":"Story Tolleson - Cannabis Research Group, Inc.","wtd":0,"mtd":0,"qtd":0,"ytd":8040,"orders":1},{"name":"Earth's Healing - FAIRVIEW HUB","wtd":0,"mtd":0,"qtd":7232.5,"ytd":7232.5,"orders":2},{"name":"Story Bullhead - Juicy Joint 1, LLC","wtd":0,"mtd":0,"qtd":0,"ytd":5819.2,"orders":2},{"name":"AllGreens Inc","wtd":4787.2,"mtd":4787.2,"qtd":4787.2,"ytd":4787.2,"orders":1},{"name":"Tru|Med","wtd":0,"mtd":0,"qtd":2406.4,"ytd":4729.6,"orders":6},{"name":"ZEN LEAF - GILBERT","wtd":2163.2,"mtd":2163.2,"qtd":4710.73,"ytd":4710.73,"orders":4},{"name":"Medmar Tanque Verde (Desert Bloom Re-Leaf)","wtd":0,"mtd":0,"qtd":3046.4,"ytd":4614.9,"orders":3},{"name":"Sunday Goods - HUB","wtd":4531.2,"mtd":4531.2,"qtd":4531.2,"ytd":4531.2,"orders":2},{"name":"THE GOOD DISPENSARY","wtd":1379.84,"mtd":1379.84,"qtd":4381.68,"ytd":4381.68,"orders":5},{"name":"ZEN LEAF - CHANDLER","wtd":1612.8,"mtd":1612.8,"qtd":4365.1,"ytd":4365.1,"orders":4},{"name":"NatureMed","wtd":0,"mtd":0,"qtd":979.2,"ytd":4025.6,"orders":2},{"name":"Deeply Rooted","wtd":0,"mtd":0,"qtd":2035.2,"ytd":3993.84,"orders":4},{"name":"Story Dunlap - Arizona Natural Pain Solutions, Inc.","wtd":0,"mtd":0,"qtd":0,"ytd":3635.2,"orders":2},{"name":"Story Litchfield - MCCSE29, LLC","wtd":0,"mtd":0,"qtd":0,"ytd":3371.2,"orders":2},{"name":"Verde Dispensary INC","wtd":0,"mtd":0,"qtd":2808.11,"ytd":2808.11,"orders":1},{"name":"Story South Chandler - MCCSE29, LLC","wtd":0,"mtd":0,"qtd":2744,"ytd":2744,"orders":1},{"name":"NATURE'S WONDER - COOLIDGE","wtd":0,"mtd":0,"qtd":2604.31,"ytd":2604.31,"orders":3}]}; 
+
+// Quarter helper
+function weekQuarter(dateStr) {
+  const m = parseInt(dateStr.split('-')[1]);
+  return Math.ceil(m / 3);
+}
+
+// ─── REP SCORECARD TABLE ───
+function renderRepScorecard() {
+  const tbody = document.getElementById('rep-scorecard-body');
+  const markets = getMarkets();
+  const lastIdx = REP_WEEKS.length - 1;
+
+  function attPill(v) {
+    if (!v) return '<span class="rep-att-pill pill-low">—</span>';
+    const p = Math.round(v * 100);
+    const cls = v >= 1.0 ? 'pill-over' : v >= 0.8 ? 'pill-near' : v >= 0.5 ? 'pill-under' : 'pill-low';
+    return `<span class="rep-att-pill ${cls}">${p}%</span>`;
+  }
+
+  const rows = [];
+  markets.forEach(mkt => {
+    const mktReps = REP_DATA[mkt];
+    const badge = `<span class="market-badge m-${mkt}">${MARKET_LABELS[mkt]}</span>`;
+
+    // Group header row
+    if (markets.length > 1) {
+      rows.push(`<tr style="background:#f9fafb"><td colspan="26" style="padding:8px 12px;font-weight:700;font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px">${badge}</td></tr>`);
+    }
+
+    // Sort reps by YTD revenue desc
+    const sorted = Object.entries(mktReps).sort((a,b) => b[1].ytd_revenue - a[1].ytd_revenue);
+
+    // Helper: get all Fridays in a given month/year
+    function getFridaysInMonth(year, month) {
+      const fridays = [];
+      const d = new Date(Date.UTC(year, month - 1, 1));
+      while (d.getUTCMonth() === month - 1) {
+        if (d.getUTCDay() === 5) fridays.push(d.toISOString().split('T')[0]);
+        d.setUTCDate(d.getUTCDate() + 1);
+      }
+      return fridays;
+    }
+
+    // Helper: get all Fridays in a quarter
+    function getFridaysInQuarter(year, quarter) {
+      const months = [quarter * 3 - 2, quarter * 3 - 1, quarter * 3];
+      return months.flatMap(m => getFridaysInMonth(year, m));
+    }
+
+    sorted.forEach(([repName, d]) => {
+      const wo = d.weekly_orders || [];
+      const fmtOrd = v => v > 0 ? v.toLocaleString() : '—';
+      const fmtAov = v => v > 0 ? fmt(v) : '—';
+      function neededCell(goal, rev) {
+        if (!goal) return '<td style="text-align:right;color:#9ca3af">—</td>';
+        const gap = goal - rev;
+        if (gap <= 0) return '<td style="text-align:right;font-weight:700;color:#16a34a">✓</td>';
+        return `<td style="text-align:right;font-weight:700;color:#dc2626">${fmt(gap)}</td>`;
+      }
+
+      // ── THIS WEEK ──
+      const wkRev = d.weekly_revenue[lastIdx] || 0;
+      const wkGoal = d.weekly_goal[lastIdx] || 0;
+      const wkAtt = wkGoal > 0 ? wkRev / wkGoal : null;
+      const wkOrd = wo[lastIdx] || 0;
+      const wkAov = wkOrd > 0 ? wkRev / wkOrd : 0;
+
+      const curMonth = parseInt(REP_WEEKS[lastIdx].split('-')[1]);
+
+      // ── MTD ── (sum rev/orders from data weeks; goal from ALL Fridays in month via REP_WEEKLY_GOALS)
+      const curYear = parseInt(REP_WEEKS[lastIdx].split('-')[0]);
+      let mtdRev = 0, mtdOrd = 0;
+      REP_WEEKS.forEach((w, i) => {
+        if (parseInt(w.split('-')[1]) === curMonth) {
+          mtdRev += d.weekly_revenue[i] || 0;
+          mtdOrd += wo[i] || 0;
+        }
+      });
+      const mtdGoal = getFridaysInMonth(curYear, curMonth)
+        .reduce((s, fri) => s + (getRepGoalForWeek(mkt, repName, fri) || 0), 0);
+      const mtdAtt = mtdGoal > 0 ? mtdRev / mtdGoal : null;
+      const mtdAov = mtdOrd > 0 ? mtdRev / mtdOrd : 0;
+
+      // ── QTD ── (sum rev/orders from data weeks; goal from ALL Fridays in quarter via REP_WEEKLY_GOALS)
+      const curQ = weekQuarter(REP_WEEKS[lastIdx]);
+      let qtdRev = 0, qtdOrd = 0;
+      REP_WEEKS.forEach((w, i) => {
+        if (weekQuarter(w) === curQ) {
+          qtdRev += d.weekly_revenue[i] || 0;
+          qtdOrd += wo[i] || 0;
+        }
+      });
+      const qtdGoal = getFridaysInQuarter(curYear, curQ)
+        .reduce((s, fri) => s + (getRepGoalForWeek(mkt, repName, fri) || 0), 0);
+      const qtdAtt = qtdGoal > 0 ? qtdRev / qtdGoal : null;
+      const qtdAov = qtdOrd > 0 ? qtdRev / qtdOrd : 0;
+
+      // ── YTD ──
+      const ytdOrd = d.ytd_orders || 0;
+      const ytdAov = ytdOrd > 0 ? d.ytd_revenue / ytdOrd : 0;
+      const ytdGoal = d.annual_goal_est || 0;
+      const ytdAtt = ytdGoal > 0 ? d.ytd_revenue / ytdGoal : null;
+
+      rows.push(`
+        <tr>
+          <td><span class="rep-name-badge">${repName}</span></td>
+          <td style="text-align:right;font-weight:600">${fmt(wkRev)}</td>
+          <td style="text-align:right;color:#6b7280">${fmt(wkGoal)}</td>
+          <td style="text-align:right">${attPill(wkAtt)}</td>
+          <td style="text-align:right">${fmtOrd(wkOrd)}</td>
+          <td style="text-align:right">${fmtAov(wkAov)}</td>
+          ${neededCell(wkGoal, wkRev)}
+          <td style="text-align:right;font-weight:600">${fmt(mtdRev)}</td>
+          <td style="text-align:right;color:#6b7280">${fmt(mtdGoal)}</td>
+          <td style="text-align:right">${attPill(mtdAtt)}</td>
+          <td style="text-align:right">${fmtOrd(mtdOrd)}</td>
+          <td style="text-align:right">${fmtAov(mtdAov)}</td>
+          ${neededCell(mtdGoal, mtdRev)}
+          <td style="text-align:right;font-weight:600">${fmt(qtdRev)}</td>
+          <td style="text-align:right;color:#6b7280">${fmt(qtdGoal)}</td>
+          <td style="text-align:right">${attPill(qtdAtt)}</td>
+          <td style="text-align:right">${fmtOrd(qtdOrd)}</td>
+          <td style="text-align:right">${fmtAov(qtdAov)}</td>
+          ${neededCell(qtdGoal, qtdRev)}
+          <td style="text-align:right;font-weight:600">${fmt(d.ytd_revenue)}</td>
+          <td style="text-align:right;color:#6b7280">${fmt(ytdGoal)}</td>
+          <td style="text-align:right">${attPill(ytdAtt)}</td>
+          <td style="text-align:right">${fmtOrd(ytdOrd)}</td>
+          <td style="text-align:right">${fmtAov(ytdAov)}</td>
+          ${neededCell(ytdGoal, d.ytd_revenue)}
+          <td style="text-align:right;font-weight:700;color:#1a1a2e">${fmt(d.annualized)}</td>
+        </tr>`);
+    });
+  });
+
+  tbody.innerHTML = rows.length
+    ? rows.join('')
+    : '<tr><td colspan="26" style="text-align:center;color:#9ca3af;padding:20px">No rep data available for this market</td></tr>';
+}
+
+// ─── ANNUAL BUDGET CARDS ───
+function renderAnnualBudget() {
+  const container = document.getElementById('annual-budget-section');
+  const markets = getMarkets();
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTH_COLORS = ['#e0f2fe','#dbeafe','#ede9fe','#dcfce7','#fef9c3','#fef3c7','#ffedd5','#fee2e2','#fce7f3','#f0fdf4','#f0f9ff','#f5f3ff'];
+
+  const mktColors = { CO: COLORS.CO, MO: COLORS.MO, AZ: COLORS.AZ };
+
+  container.innerHTML = markets.map(m => {
+    const budget = BUDGET_2026[m];
+    const annualTotal = MONTHS.reduce((s, mo) => s + (budget[mo]?.monthly || 0), 0);
+    const MONTH_NAMES = {'Jan':'Jan','Feb':'Feb','Mar':'Mar','Apr':'Apr','May':'May','Jun':'Jun','Jul':'Jul','Aug':'Aug','Sep':'Sep','Oct':'Oct','Nov':'Nov','Dec':'Dec'};
+    const monthBars = MONTHS.map((mo, i) => {
+      const v = budget[mo]?.monthly || 0;
+      const pctOfAnnual = v / annualTotal * 100;
+      return `<div title="${mo}: ${fmt(v)}" style="flex:${pctOfAnnual};height:6px;background:${mktColors[m]};opacity:${0.4 + i*0.05};border-radius:2px;margin:0 1px"></div>`;
+    }).join('');
+
+    const rows = MONTHS.map(mo => {
+      const b = budget[mo];
+      return `<tr><td style="padding:3px 8px;font-size:12px;color:#374151">${mo}</td>
+        <td style="padding:3px 8px;font-size:12px;text-align:right">${fmt(b.monthly)}</td>
+        <td style="padding:3px 8px;font-size:12px;text-align:right;color:#6b7280">${fmt(b.weekly)} ×${b.weeks}</td></tr>`;
+    }).join('');
+
+    return `
+      <div class="monthly-card" style="padding:18px 20px">
+        <div class="mc-title">${MARKET_LABELS[m]}</div>
+        <div class="mc-numbers" style="margin-bottom:4px">
+          <span class="mc-actual" style="font-size:24px">${fmt(annualTotal)}</span>
+          <span class="mc-slash" style="font-size:13px;color:#9ca3af">annual budget</span>
+        </div>
+        <div style="display:flex;margin:8px 0 12px">${monthBars}</div>
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr>
+            <th style="text-align:left;font-size:10px;color:#9ca3af;padding:0 8px 4px;text-transform:uppercase">Month</th>
+            <th style="text-align:right;font-size:10px;color:#9ca3af;padding:0 8px 4px;text-transform:uppercase">Monthly</th>
+            <th style="text-align:right;font-size:10px;color:#9ca3af;padding:0 8px 4px;text-transform:uppercase">Weekly</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }).join('');
+}
+
+// ─── LL SHIPPED SALES KPIS (WTD / MTD / QTD / YTD) ───
+function renderKPIs() {
+  const markets = getMarkets();
+  if (!KPI_WEEKS.length) return;
+
+  const latest = KPI_WEEKS[KPI_WEEKS.length - 1];
+  const [, curMo] = latest.date.split('-').map(Number);
+  const curQ = Math.ceil(curMo / 3);
+  const qStartMo = (curQ - 1) * 3 + 1;
+
+  function sumWeeks(filtered, field) {
+    return filtered.reduce((s, w) => markets.reduce((ss, m) => ss + (w[m]?.[field] || 0), s), 0);
+  }
+  const inMonth = KPI_WEEKS.filter(w => parseInt(w.date.split('-')[1]) === curMo);
+  const inQtr   = KPI_WEEKS.filter(w => { const mo = parseInt(w.date.split('-')[1]); return mo >= qStartMo && mo <= qStartMo + 2; });
+
+  const wtdRev = markets.reduce((s, m) => s + (latest[m]?.revenue || 0), 0);
+  const wtdOrd = markets.reduce((s, m) => s + (latest[m]?.orders || 0), 0);
+  const mtdRev = sumWeeks(inMonth, 'revenue');
+  const mtdOrd = sumWeeks(inMonth, 'orders');
+  const qtdRev = sumWeeks(inQtr, 'revenue');
+  const qtdOrd = sumWeeks(inQtr, 'orders');
+  const ytdRev = sumWeeks(KPI_WEEKS, 'revenue');
+  const ytdOrd = sumWeeks(KPI_WEEKS, 'orders');
+
+  const label = currentMarket === 'ALL' ? 'all markets' : markets[0];
+  const aovStr = (rev, ord) => ord > 0 ? fmt(rev / ord) + ' AOV' : '—';
+
+  document.getElementById('kpi-wtd').textContent = fmt(wtdRev);
+  document.getElementById('kpi-wtd-detail').textContent = fmtNum(wtdOrd) + ' orders · ' + aovStr(wtdRev, wtdOrd);
+  document.getElementById('kpi-wtd-sub').textContent = 'WE ' + latest.date.slice(5).replace('-', '/') + ' · ' + label;
+  document.getElementById('kpi-mtd').textContent = fmt(mtdRev);
+  document.getElementById('kpi-mtd-detail').textContent = fmtNum(mtdOrd) + ' orders · ' + aovStr(mtdRev, mtdOrd);
+  document.getElementById('kpi-mtd-sub').textContent = MONTH_NAMES[curMo - 1] + ' · ' + label;
+  document.getElementById('kpi-qtd').textContent = fmt(qtdRev);
+  document.getElementById('kpi-qtd-detail').textContent = fmtNum(qtdOrd) + ' orders · ' + aovStr(qtdRev, qtdOrd);
+  document.getElementById('kpi-qtd-sub').textContent = 'Q' + curQ + ' · ' + label;
+  document.getElementById('kpi-ytd').textContent = fmt(ytdRev);
+  document.getElementById('kpi-ytd-detail').textContent = fmtNum(ytdOrd) + ' orders · ' + aovStr(ytdRev, ytdOrd);
+  document.getElementById('kpi-ytd-sub').textContent = '2026 YTD · ' + label;
+
+  // ─── Calculate goals and "needed" for each period ───
+  // Weekly goal: sum of weekly_goal from latest week across selected markets
+  const wtdGoal = markets.reduce((s, m) => s + (latest[m]?.weekly_goal || 0), 0);
+
+  // Monthly goal: full monthly budget from BUDGET_2026
+  const mtdGoal = markets.reduce((s, m) => {
+    const b = BUDGET_2026[m];
+    if (!b) return s;
+    const key = MONTH_NAMES[curMo - 1];
+    return s + (b[key]?.monthly || 0);
+  }, 0);
+
+  // Quarterly goal: sum of monthly budgets for each month in the quarter
+  const qMonths = [qStartMo, qStartMo + 1, qStartMo + 2];
+  const qtdGoal = markets.reduce((s, m) => {
+    const b = BUDGET_2026[m];
+    if (!b) return s;
+    return s + qMonths.reduce((ms, mo) => {
+      const key = MONTH_NAMES[mo - 1];
+      return ms + (b[key]?.monthly || 0);
+    }, 0);
+  }, 0);
+
+  // YTD goal: full annual budget (sum of all 12 months)
+  const ytdGoal = markets.reduce((s, m) => {
+    const b = BUDGET_2026[m];
+    if (!b) return s;
+    return s + MONTH_NAMES.reduce((ms, key) => ms + (b[key]?.monthly || 0), 0);
+  }, 0);
+
+  // Render "needed" or "exceeded" for each card
+  function renderNeeded(elId, rev, goal) {
+    const el = document.getElementById(elId);
+    if (!goal) { el.textContent = ''; return; }
+    const diff = goal - rev;
+    if (diff > 0) {
+      el.innerHTML = `<span style="color:#dc2626">Need ${fmt(diff)} to hit ${fmt(goal)}</span>`;
+    } else {
+      el.innerHTML = `<span style="color:#16a34a">Exceeded goal by ${fmt(Math.abs(diff))}</span>`;
+    }
+  }
+  renderNeeded('kpi-wtd-needed', wtdRev, wtdGoal);
+  renderNeeded('kpi-mtd-needed', mtdRev, mtdGoal);
+  renderNeeded('kpi-qtd-needed', qtdRev, qtdGoal);
+  renderNeeded('kpi-ytd-needed', ytdRev, ytdGoal);
+}
+
+// ─── WEEK-OVER-WEEK CHART ───
+function renderWoW() {
+  destroyChart('wow');
+  const ctx = document.getElementById('wowChart').getContext('2d');
+  const markets = getMarkets();
+  const labels = KPI_WEEKS.map(w => {
+    const [y,mo,d] = w.date.split('-');
+    return (parseInt(mo)) + '/' + parseInt(d);
+  });
+
+  const mkDataset = (m, color) => ({
+    label: MARKET_LABELS[m],
+    data: KPI_WEEKS.map(w => w[m].revenue || null),
+    borderColor: color,
+    backgroundColor: color + '18',
+    fill: false,
+    tension: 0.3,
+    pointRadius: 4,
+    pointHoverRadius: 6,
+    borderWidth: 2,
+    spanGaps: true
+  });
+
+  const goalDataset = (m, color) => ({
+    label: MARKET_LABELS[m].replace(/^\S+\s/, '') + ' Goal',
+    data: KPI_WEEKS.map(w => w[m].weekly_goal || null),
+    borderColor: color,
+    backgroundColor: 'transparent',
+    borderDash: [5, 5],
+    fill: false,
+    tension: 0,
+    pointRadius: 0,
+    borderWidth: 1.5,
+    spanGaps: true
+  });
+
+  const datasets = [];
+  markets.forEach(m => {
+    datasets.push(mkDataset(m, COLORS[m]));
+    datasets.push(goalDataset(m, COLORS[m] + '88'));
+  });
+
+  charts['wow'] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 12 }, padding: 16 } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw) } }
+      },
+      scales: {
+        y: { ticks: { callback: v => fmt(v) }, grid: { color: '#f0f2f5' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ─── MARKET BAR ───
+function renderMarketBar() {
+  destroyChart('marketBar');
+  const ctx = document.getElementById('marketBarChart').getContext('2d');
+  const markets = getMarkets();
+
+  // YTD revenue from KPI_WEEKS for selected markets
+  const ytdByMkt = {};
+  markets.forEach(m => {
+    ytdByMkt[m] = KPI_WEEKS.reduce((s, w) => s + (w[m]?.revenue || 0), 0);
+  });
+
+  const labelMap = { CO: '🏔 Colorado', MO: '🌾 Missouri', AZ: '🌵 Arizona' };
+  document.getElementById('market-bar-title').textContent =
+    markets.length === 1 ? 'YTD Revenue — ' + MARKET_LABELS[markets[0]] : 'YTD Revenue by Market';
+
+  charts['marketBar'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: markets.map(m => labelMap[m] || m),
+      datasets: [{
+        label: 'YTD Revenue',
+        data: markets.map(m => ytdByMkt[m]),
+        backgroundColor: markets.map(m => COLORS[m]),
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + fmtFull(ctx.raw) } }
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmt(v) }, grid: { color: '#f0f2f5' } }, x: { grid: { display: false } } }
+    }
+  });
+}
+
+// ─── MONTHLY TREND (respects market tab) ───
+function renderTrend() {
+  destroyChart('trend');
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  const markets = getMarkets();
+
+  // Build monthly revenue from KPI_WEEKS for the selected markets
+  const monthlyAgg = {};
+  KPI_WEEKS.forEach(w => {
+    const ym = w.date.slice(0, 7); // e.g. "2026-01"
+    if (!monthlyAgg[ym]) monthlyAgg[ym] = 0;
+    markets.forEach(m => { monthlyAgg[ym] += w[m]?.revenue || 0; });
+  });
+
+  const sortedMonths = Object.keys(monthlyAgg).sort();
+  const labels = sortedMonths.map(m => {
+    const [y, mo] = m.split('-');
+    return new Date(y, mo - 1).toLocaleString('en-US', { month: 'short', year: '2-digit' });
+  });
+  const color = markets.length === 1 ? COLORS[markets[0]] : '#6c63ff';
+  const titleLabel = markets.length === 1 ? MARKET_LABELS[markets[0]] : 'All Markets';
+  document.getElementById('trend-title').textContent = 'Revenue Trend — ' + titleLabel + ' (Monthly)';
+
+  charts['trend'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: titleLabel + ' Monthly Revenue',
+        data: sortedMonths.map(m => monthlyAgg[m]),
+        borderColor: color, backgroundColor: color + '20',
+        fill: true, tension: 0.4, pointRadius: 3, pointHoverRadius: 5
+      }]
+    },
+    options: {
+      responsive: true, plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + fmtFull(ctx.raw) } }
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => fmt(v) }, grid: { color: '#f0f2f5' } }, x: { grid: { display: false } } }
+    }
+  });
+}
+
+// ─── ORDER PIPELINE ───
+function renderPipeline() {
+  const markets = getMarkets();
+  const PIPELINE_STATUSES = ['Submitted', 'Accepted', 'Fulfilled'];
+  const STATUS_COLORS = { Submitted: '#3b82f6', Accepted: '#f97316', Fulfilled: '#22c55e' };
+  const STATUS_ICONS = { Submitted: '📝', Accepted: '✅', Fulfilled: '📦' };
+
+  // Aggregate across selected markets, splitting by ship date
+  let shipOrders = 0, shipRev = 0, noShipOrders = 0, noShipRev = 0;
+  const statusRows = [];
+
+  PIPELINE_STATUSES.forEach(status => {
+    let count = 0, revenue = 0, ws = 0, rws = 0, wn = 0, rwn = 0;
+    const repMap = {};
+    markets.forEach(m => {
+      const s = DATA[m]?.statuses?.[status];
+      if (!s) return;
+      count += s.count; revenue += s.revenue;
+      ws += s.with_ship?.count || 0; rws += s.with_ship?.revenue || 0;
+      wn += s.no_ship?.count || 0;  rwn += s.no_ship?.revenue || 0;
+      if (s.by_rep) {
+        Object.entries(s.by_rep).forEach(([rep, rd]) => {
+          if (!repMap[rep]) repMap[rep] = {count:0,revenue:0,ws:0,wsRev:0};
+          repMap[rep].count += rd.count;
+          repMap[rep].revenue += rd.revenue;
+          repMap[rep].ws += rd.with_ship || 0;
+          repMap[rep].wsRev += rd.ws_revenue || 0;
+        });
+      }
+    });
+    statusRows.push({ status, count, revenue, ws, rws, wn, rwn, repMap });
+    shipOrders += ws; shipRev += rws; noShipOrders += wn; noShipRev += rwn;
+  });
+
+  const totalOrders = shipOrders + noShipOrders;
+  const totalRev = shipRev + noShipRev;
+
+  // Compute MTD shipped revenue and monthly goal for "Still Needed"
+  const latest = KPI_WEEKS.length ? KPI_WEEKS[KPI_WEEKS.length - 1] : null;
+  const curMo = latest ? parseInt(latest.date.split('-')[1]) : 1;
+  const mtdShipped = KPI_WEEKS
+    .filter(w => parseInt(w.date.split('-')[1]) === curMo)
+    .reduce((s, w) => markets.reduce((ss, m) => ss + (w[m]?.revenue || 0), s), 0);
+  const monthGoal = markets.reduce((s, m) => s + (BUDGET_2026[m]?.[MONTH_NAMES[curMo - 1]]?.monthly || 0), 0);
+  const projectedMtd = mtdShipped + shipRev;
+  const stillNeeded = monthGoal - projectedMtd;
+
+  const label = currentMarket === 'ALL' ? 'All Markets' : markets.map(m => MARKET_LABELS[m]).join(' + ');
+  document.getElementById('pipeline-title').textContent = 'Order Pipeline — ' + label;
+
+  const container = document.getElementById('pipeline-content');
+
+  // Summary KPI row
+  const stillNeededColor = stillNeeded <= 0 ? '#16a34a' : '#dc2626';
+  const stillNeededBg = stillNeeded <= 0 ? '#f0fdf4' : '#fef2f2';
+  const stillNeededBorder = stillNeeded <= 0 ? '#22c55e' : '#dc2626';
+  const stillNeededLabel = stillNeeded <= 0 ? 'On Track' : 'Still Needed';
+
+  const kpiHtml = `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px">
+      <div style="background:#f8fafc;border-radius:10px;padding:16px 20px;border-left:4px solid #6c63ff">
+        <div style="font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px">Total Pipeline</div>
+        <div style="font-size:24px;font-weight:800;color:#1a1a2e;margin-top:2px">${fmt(totalRev)}</div>
+        <div style="font-size:13px;color:#6b7280">${fmtNum(totalOrders)} orders${totalOrders > 0 ? ' · ' + fmt(totalRev / totalOrders) + ' AOV' : ''}</div>
+      </div>
+      <div style="background:#f0fdf4;border-radius:10px;padding:16px 20px;border-left:4px solid #22c55e">
+        <div style="font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px">Expected to Ship</div>
+        <div style="font-size:24px;font-weight:800;color:#16a34a;margin-top:2px">${fmt(shipRev)}</div>
+        <div style="font-size:13px;color:#6b7280">${fmtNum(shipOrders)} orders with ship dates</div>
+      </div>
+      <div style="background:#fef3c7;border-radius:10px;padding:16px 20px;border-left:4px solid #f97316">
+        <div style="font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px">No Ship Date</div>
+        <div style="font-size:24px;font-weight:800;color:#f97316;margin-top:2px">${fmt(noShipRev)}</div>
+        <div style="font-size:13px;color:#6b7280">${fmtNum(noShipOrders)} orders awaiting scheduling</div>
+      </div>
+      <div style="background:${stillNeededBg};border-radius:10px;padding:16px 20px;border-left:4px solid ${stillNeededBorder}">
+        <div style="font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600;letter-spacing:0.5px">${stillNeededLabel} for ${MONTH_NAMES[curMo - 1]}</div>
+        <div style="font-size:24px;font-weight:800;color:${stillNeededColor};margin-top:2px">${stillNeeded <= 0 ? '✓ ' + fmt(Math.abs(stillNeeded)) + ' ahead' : fmt(stillNeeded)}</div>
+        <div style="font-size:13px;color:#6b7280">Goal ${fmt(monthGoal)} · Shipped ${fmt(mtdShipped)} + Exp ${fmt(shipRev)}</div>
+      </div>
+    </div>`;
+
+  // Detail table
+  const tableHtml = `
+    <table class="market-table" style="min-width:600px">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th style="text-align:right">Orders</th>
+          <th style="text-align:right">Revenue</th>
+          <th style="text-align:right">AOV</th>
+          <th style="text-align:center">Expected to Ship</th>
+          <th style="text-align:center">No Ship Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${statusRows.map(r => {
+          const color = STATUS_COLORS[r.status];
+          const icon = STATUS_ICONS[r.status];
+          const aov = r.count > 0 ? fmt(r.revenue / r.count) : '—';
+          const shipBadge = r.ws > 0
+            ? `<span style="background:#dcfce7;color:#16a34a;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600">${r.ws} · ${fmt(r.rws)}</span>`
+            : '<span style="color:#d1d5db;font-size:12px">—</span>';
+          const noShipBadge = r.wn > 0
+            ? `<span style="background:#fef3c7;color:#d97706;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600">${r.wn} · ${fmt(r.rwn)}</span>`
+            : '<span style="color:#d1d5db;font-size:12px">—</span>';
+          const headerRow = `<tr style="background:#f9fafb;cursor:pointer" onclick="this.dataset.open=this.dataset.open==='1'?'0':'1';let s=this.nextElementSibling;while(s&&s.classList.contains('rep-sub-row')){s.style.display=this.dataset.open==='1'?'table-row':'none';s=s.nextElementSibling;}" data-open="0">
+            <td>${icon} <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin:0 6px;vertical-align:middle"></span>${r.status} <span style="color:#9ca3af;font-size:11px;margin-left:4px">▶</span></td>
+            <td style="text-align:right;font-weight:700">${fmtNum(r.count)}</td>
+            <td style="text-align:right;font-weight:700">${fmt(r.revenue)}</td>
+            <td style="text-align:right">${aov}</td>
+            <td style="text-align:center">${shipBadge}</td>
+            <td style="text-align:center">${noShipBadge}</td>
+          </tr>`;
+          const repRows = Object.entries(r.repMap || {})
+            .sort((a, b) => b[1].revenue - a[1].revenue)
+            .map(([rep, rd]) => {
+              const rAov = rd.count > 0 ? fmt(rd.revenue / rd.count) : '—';
+              const rShip = rd.ws > 0
+                ? `<span style="background:#dcfce7;color:#16a34a;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">${rd.ws} · ${fmt(rd.wsRev)}</span>`
+                : '<span style="color:#d1d5db;font-size:11px">—</span>';
+              const rNoShip = (rd.count - rd.ws) > 0
+                ? `<span style="background:#fef3c7;color:#d97706;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">${rd.count - rd.ws} · ${fmt(rd.revenue - rd.wsRev)}</span>`
+                : '<span style="color:#d1d5db;font-size:11px">—</span>';
+              return `<tr class="rep-sub-row" style="display:none;background:#fff">
+                <td style="padding-left:36px;color:#6b7280;font-size:13px">${rep}</td>
+                <td style="text-align:right;font-size:13px">${fmtNum(rd.count)}</td>
+                <td style="text-align:right;font-size:13px">${fmt(rd.revenue)}</td>
+                <td style="text-align:right;font-size:13px;color:#6b7280">${rAov}</td>
+                <td style="text-align:center">${rShip}</td>
+                <td style="text-align:center">${rNoShip}</td>
+              </tr>`;
+            }).join('');
+          return headerRow + repRows;
+        }).join('')}
+        <tr style="border-top:2px solid #e5e7eb;font-weight:800">
+          <td>Total</td>
+          <td style="text-align:right">${fmtNum(totalOrders)}</td>
+          <td style="text-align:right">${fmt(totalRev)}</td>
+          <td style="text-align:right">${totalOrders > 0 ? fmt(totalRev / totalOrders) : '—'}</td>
+          <td style="text-align:center"><span style="background:#dcfce7;color:#16a34a;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600">${fmtNum(shipOrders)} · ${fmt(shipRev)}</span></td>
+          <td style="text-align:center"><span style="background:#fef3c7;color:#d97706;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600">${fmtNum(noShipOrders)} · ${fmt(noShipRev)}</span></td>
+        </tr>
+      </tbody>
+    </table>`;
+
+  container.innerHTML = kpiHtml + tableHtml;
+}
+
+// ─── TOP 25 CUSTOMERS TABLE ───
+function renderCustomers() {
+  const markets = getMarkets();
+  const label = currentMarket === 'ALL' ? 'All Markets' : markets.map(m => MARKET_LABELS[m]).join(' + ');
+  document.getElementById('cust-table-title').textContent = 'Top 25 Customers — ' + label;
+
+  // Merge CUST_DATA across selected markets
+  const merged = {};
+  markets.forEach(m => {
+    (CUST_DATA[m] || []).forEach(c => {
+      if (!merged[c.name]) merged[c.name] = { wtd: 0, mtd: 0, qtd: 0, ytd: 0, orders: 0 };
+      merged[c.name].wtd += c.wtd;
+      merged[c.name].mtd += c.mtd;
+      merged[c.name].qtd += c.qtd;
+      merged[c.name].ytd += c.ytd;
+      merged[c.name].orders += c.orders;
+    });
+  });
+
+  // Fallback: if CUST_DATA is empty, use DATA.top_customers as YTD
+  if (Object.keys(merged).length === 0) {
+    markets.forEach(m => {
+      (DATA[m]?.top_customers || []).forEach(c => {
+        if (!merged[c.name]) merged[c.name] = { wtd: 0, mtd: 0, qtd: 0, ytd: 0, orders: 0 };
+        merged[c.name].ytd += c.revenue;
+      });
+    });
+  }
+
+  const sorted = Object.entries(merged).sort((a, b) => b[1].ytd - a[1].ytd).slice(0, 25);
+  const tbody = document.getElementById('cust-table-body');
+
+  if (sorted.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#9ca3af;padding:24px">No customer data available</td></tr>';
+    return;
+  }
+
+  const totals = { wtd: 0, mtd: 0, qtd: 0, ytd: 0, orders: 0 };
+  tbody.innerHTML = sorted.map(([name, d], i) => {
+    totals.wtd += d.wtd; totals.mtd += d.mtd; totals.qtd += d.qtd; totals.ytd += d.ytd; totals.orders += d.orders;
+    const aov = d.orders > 0 ? fmt(d.ytd / d.orders) : '—';
+    return `<tr>
+      <td style="color:#9ca3af;font-size:12px">${i + 1}</td>
+      <td style="font-weight:600;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</td>
+      <td style="text-align:right">${d.wtd > 0 ? fmt(d.wtd) : '<span style="color:#d1d5db">—</span>'}</td>
+      <td style="text-align:right">${d.mtd > 0 ? fmt(d.mtd) : '<span style="color:#d1d5db">—</span>'}</td>
+      <td style="text-align:right">${d.qtd > 0 ? fmt(d.qtd) : '<span style="color:#d1d5db">—</span>'}</td>
+      <td style="text-align:right;font-weight:700">${fmt(d.ytd)}</td>
+      <td style="text-align:right">${d.orders}</td>
+      <td style="text-align:right">${aov}</td>
+    </tr>`;
+  }).join('') + `<tr style="border-top:2px solid #e5e7eb;font-weight:800">
+    <td></td>
+    <td>Total (Top 25)</td>
+    <td style="text-align:right">${fmt(totals.wtd)}</td>
+    <td style="text-align:right">${fmt(totals.mtd)}</td>
+    <td style="text-align:right">${fmt(totals.qtd)}</td>
+    <td style="text-align:right">${fmt(totals.ytd)}</td>
+    <td style="text-align:right">${totals.orders}</td>
+    <td style="text-align:right">${totals.orders > 0 ? fmt(totals.ytd / totals.orders) : '—'}</td>
+  </tr>`;
+}
+
+// ─── SUMMARY TABLE ───
+function renderTable() {
+  const wrapper = document.getElementById('summary-table').closest('.card');
+  // Hide market summary when viewing a single market — it's only useful in ALL view
+  if (currentMarket !== 'ALL') {
+    wrapper.style.display = 'none';
+    return;
+  }
+  wrapper.style.display = '';
+  const tbody = document.getElementById('summary-table');
+  tbody.innerHTML = ['CO','MO','AZ'].map(m => {
+    const d = DATA[m];
+    const avg = d.total_orders > 0 ? d.total_revenue / d.total_orders : 0;
+    return `<tr>
+      <td><span class="market-badge m-${m}">${MARKET_LABELS[m]}</span></td>
+      <td><strong>${fmtFull(d.total_revenue)}</strong></td>
+      <td>${fmtNum(d.total_orders)}</td>
+      <td>${fmtNum(d.total_units)}</td>
+      <td>${fmtFull(avg)}</td>
+      <td>${d.top_customers[0]?.name || '—'}</td>
+      <td>${d.top_reps[0]?.name || '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LEAFLINK API INTEGRATION
+// ═══════════════════════════════════════════════════════════════════
+
+// ─── Static goal data (from Budget 2026.xlsx + rep quota sheets) ───
+// Weekly goal per rep, keyed by week-ending date (Friday).
+// For weeks beyond those listed, the last known value is used.
+const REP_WEEKLY_GOALS = {
+  CO: {
+    Spencer: {"2026-01-02":175000,"2026-01-09":137500,"2026-01-16":137500,"2026-01-23":137500,"2026-01-30":137500,"2026-02-06":132500,"2026-02-13":132500,"2026-02-20":132500,"2026-02-27":132500,"2026-03-06":128307.75,"2026-03-13":128307.75,"2026-03-20":128307.75},
+    Dakota:  {"2026-01-02":68879,"2026-01-09":75000,"2026-01-16":75000,"2026-01-23":75000,"2026-01-30":75000,"2026-02-06":70000,"2026-02-13":70000,"2026-02-20":70000,"2026-02-27":70000,"2026-03-06":67807,"2026-03-13":67807,"2026-03-20":67807},
+    Emilie:  {"2026-01-02":161000,"2026-01-09":112500,"2026-01-16":112500,"2026-01-23":112500,"2026-01-30":112500,"2026-02-06":104507,"2026-02-13":104507,"2026-02-20":104507,"2026-02-27":104507,"2026-03-06":101057,"2026-03-13":101057,"2026-03-20":101057}
+  },
+  MO: {
+    Sam: {"2026-01-02":87500,"2026-01-09":50000,"2026-01-16":50000,"2026-01-23":57079.13,"2026-01-30":57079.13,"2026-02-06":57079.13,"2026-02-13":49118.68,"2026-02-20":49118.68,"2026-02-27":49118.68,"2026-03-06":49118.68,"2026-03-13":49118.68,"2026-03-20":49118.68},
+    Jack: {},
+    Chandler: {},
+    Brian: {}
+  },
+  AZ: {
+    Darrin: {"2026-01-02":24157.36,"2026-01-09":24157.36,"2026-01-16":24157.36,"2026-01-23":24157.36,"2026-01-30":24157.36,"2026-02-06":20788.29,"2026-02-13":20788.29,"2026-02-20":20788.29,"2026-02-27":20788.29,"2026-03-06":20122.39,"2026-03-13":20122.39,"2026-03-20":20122.39}
+  }
+};
+
+const REP_ANNUAL_GOALS = {
+  CO: { Spencer: 7106334.04, Dakota: 3693300, Emilie: 5772862.16 },
+  MO: { Sam: 2831614.24, Jack: 0, Chandler: 0, Brian: 0 },
+  AZ: { Darrin: 1065999.99 }
+};
+
+// Full name (as returned by LL API) → display name used throughout the dashboard
+const REP_NAME_MAP = {
+  'Spencer Beymer':  'Spencer',
+  'Dakota Meshell':  'Dakota',
+  'Emilie Epelman':  'Emilie',
+  'Sam Hefner':      'Sam',
+  'Jack Woltering':  'Jack',
+  'Chandler Eason':  'Chandler',
+  'Brian King':      'Brian',
+  'Darrin Faler':    'Darrin'
+};
+
+const LL_API_BASE   = 'https://app.leaflink.com/api/v2';
+const LL_CACHE_KEY  = 'suntheory_ll_cache_v2';
+const LL_MARKETS    = ['CO', 'MO', 'AZ'];
+const MONTH_NAMES   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// ─── Helpers ───
+
+function getToken()      { return localStorage.getItem('ll_api_token') || ''; }
+function saveToken(t)    { localStorage.setItem('ll_api_token', t.trim()); }
+
+/** Return ISO date string for the Friday on-or-after the given date. */
+function getWeekEnding(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00Z');
+  const daysToFri = (5 - d.getUTCDay() + 7) % 7;
+  d.setUTCDate(d.getUTCDate() + daysToFri);
+  return d.toISOString().split('T')[0];
+}
+
+function getRepDisplay(fullName) {
+  return REP_NAME_MAP[fullName] || fullName.split(' ')[0];
+}
+
+function parseMoney(v) {
+  if (typeof v === 'number') return v;
+  return parseFloat(String(v).replace(/[$,]/g, '')) || 0;
+}
+
+/** Try several API field shapes LeafLink might use for buyer state. */
+function getBuyerState(order) {
+  return order.buyer_state
+    || order.buyer?.state
+    || order.buyer?.license?.state
+    || null;
+}
+
+/** Return the rep's weekly goal for a given week-ending date (uses nearest prior week if exact date missing). */
+function getRepGoalForWeek(mkt, repName, weekDate) {
+  const goals = REP_WEEKLY_GOALS[mkt]?.[repName];
+  if (!goals) return null;
+  if (goals[weekDate] !== undefined) return goals[weekDate];
+  // Nearest earlier week
+  const prior = Object.keys(goals).filter(w => w <= weekDate).sort();
+  return prior.length ? goals[prior[prior.length - 1]] : null;
+}
+
+/** Market-level weekly goal from BUDGET_2026. */
+function getMktGoalForWeek(mkt, weekDate) {
+  const mo = parseInt(weekDate.split('-')[1]);
+  return BUDGET_2026[mkt]?.[MONTH_NAMES[mo - 1]]?.weekly || 0;
+}
+
+// ─── API Fetch ───
+
+async function fetchOrders(token) {
+  let url = `${LL_API_BASE}/orders/?status=Shipped&min_ship_date=2026-01-01&limit=100`;
+  const all = [];
+  while (url) {
+    const r = await fetch(url, {
+      headers: { 'Authorization': `Token ${token}`, 'Accept': 'application/json' }
+    });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      throw new Error(`LeafLink API ${r.status} — ${txt.slice(0, 200)}`);
+    }
+    const d = await r.json();
+    all.push(...(d.results || []));
+    url = d.next || null;
+    setLoadMsg(`Loaded ${all.length} of ${d.count || '?'} orders…`);
+  }
+  return all;
+}
+
+// ─── Data Processing ───
+
+function processOrders(orders) {
+  const mktRev = {};   // { weekDate: { mkt: totalRevenue } }
+  const repRev = {};   // { weekDate: { mkt: { repDisplay: totalRevenue } } }
+
+  orders.forEach(o => {
+    if (!o.ship_date) return;
+    const week  = getWeekEnding(o.ship_date);
+    const state = getBuyerState(o);
+    if (!LL_MARKETS.includes(state)) return;
+
+    const total = parseMoney(o.total ?? o.subtotal ?? 0);
+
+    // Market rev
+    (mktRev[week] ??= {})[state] = ((mktRev[week][state]) || 0) + total;
+
+    // Rep rev — handle array or single rep, object or string
+    const repList = Array.isArray(o.sales_reps)
+      ? o.sales_reps
+      : (o.sales_reps ? [o.sales_reps] : []);
+
+    repList.forEach(r => {
+      const full = typeof r === 'string' ? r : (r.name || r.full_name || '');
+      if (!full) return;
+      const name = getRepDisplay(full);
+      (repRev[week] ??= {});
+      (repRev[week][state] ??= {});
+      repRev[week][state][name] = (repRev[week][state][name] || 0) + total;
+    });
+  });
+
+  return { mktRev, repRev };
+}
+
+function buildKPIWeeks(mktRev) {
+  return Object.keys(mktRev).sort().map(w => {
+    const entry = { date: w };
+    LL_MARKETS.forEach(m => {
+      entry[m] = { revenue: mktRev[w]?.[m] || 0, weekly_goal: getMktGoalForWeek(m, w) };
+    });
+    return entry;
+  });
+}
+
+function buildKPICurrent(kpiWeeks, repRev) {
+  if (!kpiWeeks.length) return KPI_CURRENT;
+  const latest  = kpiWeeks[kpiWeeks.length - 1];
+  const curMonth = parseInt(latest.date.split('-')[1]);
+  const cur = { date: latest.date, label: `${curMonth} - ${parseInt(latest.date.split('-')[2])}` };
+
+  LL_MARKETS.forEach(mkt => {
+    const monthlyGoal = BUDGET_2026[mkt]?.[MONTH_NAMES[curMonth - 1]]?.monthly || 0;
+    const monthlyRev  = kpiWeeks
+      .filter(w => parseInt(w.date.split('-')[1]) === curMonth)
+      .reduce((s, w) => s + (w[mkt]?.revenue || 0), 0);
+    const wGoal = latest[mkt]?.weekly_goal || 0;
+    const wRev  = latest[mkt]?.revenue || 0;
+
+    // Build per-rep snapshot for this market's latest week
+    const reps = {};
+    const allReps = new Set([
+      ...Object.keys(repRev[latest.date]?.[mkt] || {}),
+      ...Object.keys(REP_WEEKLY_GOALS[mkt] || {})
+    ]);
+
+    allReps.forEach(rep => {
+      const rGoal    = getRepGoalForWeek(mkt, rep, latest.date) || 0;
+      const rRev     = repRev[latest.date]?.[mkt]?.[rep] || 0;
+      const rMonRev  = kpiWeeks
+        .filter(w => parseInt(w.date.split('-')[1]) === curMonth)
+        .reduce((s, w) => s + (repRev[w.date]?.[mkt]?.[rep] || 0), 0);
+      const rMonGoal = Object.entries(REP_WEEKLY_GOALS[mkt]?.[rep] || {})
+        .filter(([w]) => parseInt(w.split('-')[1]) === curMonth)
+        .reduce((s, [, g]) => s + (g || 0), 0);
+
+      reps[rep] = {
+        revenue: rRev, goal: rGoal,
+        attainment: rGoal > 0 ? rRev / rGoal : 0,
+        monthly_revenue: rMonRev, monthly_goal: rMonGoal,
+        monthly_attainment: rMonGoal > 0 ? rMonRev / rMonGoal : 0,
+        orders: null
+      };
+    });
+
+    cur[mkt] = {
+      revenue: wRev, goal: wGoal,
+      attainment: wGoal > 0 ? wRev / wGoal : 0,
+      monthly_revenue: monthlyRev, monthly_goal: monthlyGoal,
+      monthly_attainment: monthlyGoal > 0 ? monthlyRev / monthlyGoal : 0,
+      needed_week: wGoal - wRev, needed_month: monthlyGoal - monthlyRev,
+      orders: null, aov: null,
+      reps
+    };
+  });
+
+  return cur;
+}
+
+function buildRepData(repRev) {
+  // Union of all weeks where any order shipped
+  const allWeeks = [...new Set(Object.keys(repRev))].sort();
+
+  const data = {};
+  LL_MARKETS.forEach(mkt => {
+    data[mkt] = {};
+    const reps = new Set([
+      ...Object.values(repRev).flatMap(w => Object.keys(w[mkt] || {})),
+      ...Object.keys(REP_WEEKLY_GOALS[mkt] || {})
+    ]);
+
+    reps.forEach(rep => {
+      const weeklyRevenue = allWeeks.map(w => repRev[w]?.[mkt]?.[rep] || 0);
+      const weeklyGoal    = allWeeks.map(w => getRepGoalForWeek(mkt, rep, w));
+      const ytdRevenue    = weeklyRevenue.reduce((a, b) => a + b, 0);
+      const ytdGoal       = weeklyGoal.reduce((a, b) => a + (b || 0), 0);
+      const annualGoal    = REP_ANNUAL_GOALS[mkt]?.[rep] || 0;
+      const nonZero       = weeklyRevenue.filter(v => v > 0);
+      const annualized    = nonZero.length ? (nonZero.reduce((a, b) => a + b, 0) / nonZero.length) * 52 : 0;
+      const validGoals    = weeklyGoal.filter(v => v != null);
+      const avgGoal       = validGoals.length ? validGoals.reduce((a, b) => a + (b || 0), 0) / validGoals.length : 0;
+
+      data[mkt][rep] = {
+        weekly_revenue: weeklyRevenue,
+        weekly_goal:    weeklyGoal,
+        ytd_revenue:    ytdRevenue,
+        ytd_goal:       ytdGoal,
+        ytd_attainment: ytdGoal > 0 ? ytdRevenue / ytdGoal : 0,
+        annualized:     annualized,
+        avg_weekly_goal: avgGoal,
+        annual_goal_est: annualGoal
+      };
+    });
+  });
+
+  return { repWeeks: allWeeks, repData: data };
+}
+
+// ─── Main fetch-and-build entry point ───
+
+async function fetchAndBuild() {
+  // Data is refreshed by running refresh_dashboard.py (server-side).
+  // Direct browser-to-API calls are blocked by the browser's CORS policy
+  // when the page is opened as a local file://.
+  // The script bakes fresh data directly into this HTML file.
+  renderAll();
+}
+
+function tryLoadCache() {
+  try {
+    const raw = localStorage.getItem(LL_CACHE_KEY);
+    if (!raw) return null;
+    const c = JSON.parse(raw);
+    if (!c?.KPI_WEEKS?.length) return null;
+    KPI_WEEKS   = c.KPI_WEEKS;
+    KPI_CURRENT = c.KPI_CURRENT;
+    REP_WEEKS   = c.REP_WEEKS;
+    REP_DATA    = c.REP_DATA;
+    return c;
+  } catch { return null; }
+}
+
+// ─── UI helpers ───
+
+function showLoading(msg) {
+  document.getElementById('ll-loading').style.display = 'flex';
+  document.getElementById('ll-load-msg').textContent  = msg || '';
+}
+function setLoadMsg(msg) {
+  const el = document.getElementById('ll-load-msg');
+  if (el) el.textContent = msg;
+}
+function hideLoading() {
+  document.getElementById('ll-loading').style.display = 'none';
+}
+function showSettings() {
+  const t = getToken();
+  const input = document.getElementById('ll-token-input');
+  if (input) input.value = t;
+  document.getElementById('ll-settings-overlay').style.display = 'flex';
+}
+function hideSettings() {
+  document.getElementById('ll-settings-overlay').style.display = 'none';
+}
+function saveSettingsAndFetch() {
+  const val = document.getElementById('ll-token-input')?.value?.trim();
+  if (val) saveToken(val);
+  hideSettings();
+  fetchAndBuild();
+}
+function showStatusBar(msg, isError) {
+  const bar = document.getElementById('ll-status-bar');
+  const msgEl = document.getElementById('ll-status-msg');
+  if (!bar || !msgEl) return;
+  msgEl.textContent = msg;
+  bar.className = isError ? 'is-error' : '';
+  bar.style.display = 'flex';
+  if (!isError) setTimeout(() => { bar.style.display = 'none'; }, 5000);
+}
+
+function safeRender(fn) {
+  try { fn(); } catch(e) {
+    console.error(fn.name + ' failed:', e);
+    // Surface error visibly so we can diagnose
+    let errBox = document.getElementById('_render_errors');
+    if (!errBox) {
+      errBox = document.createElement('div');
+      errBox.id = '_render_errors';
+      errBox.style.cssText = 'background:#fee2e2;border:1px solid #dc2626;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:12px;color:#dc2626;font-family:monospace';
+      const container = document.querySelector('.container');
+      if (container) container.prepend(errBox);
+    }
+    errBox.innerHTML += '<div><b>' + fn.name + '</b>: ' + e.message + '</div>';
+  }
+}
+
+// Render DOM-only sections as soon as HTML is parsed (no Chart.js needed)
+function renderDOMSections() {
+  safeRender(renderWeeklyCards);
+  safeRender(renderMonthlyCards);
+  safeRender(renderRepScorecard);
+  safeRender(renderAnnualBudget);
+  safeRender(renderKPIs);
+  safeRender(renderPipeline);
+  // safeRender(renderCustomers);  // hidden for now
+  // safeRender(renderTable);  // hidden for now
+}
+// Render chart sections once Chart.js CDN is fully loaded
+function renderChartSections() {
+  safeRender(renderWoW);
+  safeRender(renderMarketBar);
+  safeRender(renderTrend);
+}
+function renderAll() {
+  renderDOMSections();
+  renderChartSections();
+}
+// On first load: render fallback data immediately so the page isn't blank,
+// then kick off the live API fetch which will re-render when done.
+document.addEventListener('DOMContentLoaded', renderDOMSections);
+window.addEventListener('load', () => {
+  renderChartSections(); // render charts from fallback data
+  fetchAndBuild();       // async: fetch live data, then call renderAll()
+});
+</script>
+</body>
+</html>
